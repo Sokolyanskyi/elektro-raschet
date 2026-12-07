@@ -1,5 +1,8 @@
 import type { MetadataRoute } from "next";
 
+// Статический экспорт (BUILD_TARGET=apk) собирает манифест как обычный файл.
+export const dynamic = "force-static";
+
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Electricity — meter readings & payments",

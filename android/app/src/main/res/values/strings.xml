@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Электро</string>
+    <string name="title_activity_main">Электроэнергия</string>
+    <string name="package_name">com.elektro.raschet</string>
+    <string name="custom_url_scheme">com.elektro.raschet</string>
+</resources>

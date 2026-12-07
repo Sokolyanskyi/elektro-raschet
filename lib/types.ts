@@ -76,4 +76,6 @@ export interface CloudStatus {
   cloud: boolean;
   pinRequired: boolean;
   authenticated: boolean;
+  /** Облако ещё без PIN: код задаётся при первом входе. */
+  pinSetup?: boolean;
 }

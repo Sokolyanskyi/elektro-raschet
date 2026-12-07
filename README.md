@@ -5,6 +5,7 @@ your previous and current meter readings, and the app calculates consumption in 
 and the amount due. The history of calculations and payments is kept for years.
 
 **Live app:** https://elektro-raschet.vercel.app (owner PIN required)  
+**Phone app:** build the offline APK with `npm run apk` — see [Android app](#android-app-apk)  
 **Repository:** https://github.com/Sokolyanskyi/elektro-raschet
 
 > The interface is available in **English, Ukrainian, Polish, Chinese, and Russian**.
@@ -45,9 +46,10 @@ and the amount due. The history of calculations and payments is kept for years.
 - **Historical rates are preserved.** Every record snapshots the rates in effect when
   it was saved, so old amounts never change retroactively. New records use the
   current default rates.
-- **Installable on a phone.** PWA manifest and icons; add it to the home screen.
-  A cold start shows a short animated splash (pulsing logo, orbiting ring) on the
-  same dark background as the system launch screen, so the handoff is seamless.
+- **Installable on a phone.** Two ways: an Android APK (offline, no server needed —
+  see [Android app](#android-app-apk)) or the PWA manifest with icons for the home
+  screen. A cold start shows a short animated splash (pulsing logo, orbiting ring) on
+  the same dark background as the system launch screen, so the handoff is seamless.
 - **Quiet progress feedback.** Cloud saves, payments, and imports show a slim
   indeterminate bar along the top edge instead of blocking dialogs, and a floating
   back-to-top button appears when the history is scrolled deep.
@@ -119,9 +121,10 @@ allowed.
 ## Tech stack
 
 - [Next.js 16](https://nextjs.org/) (App Router, Turbopack) + React 19 + TypeScript
+- [Capacitor 6](https://capacitorjs.com/) for the Android APK shell
 - Hand-written CSS with no external UI libraries or web fonts
 - Vitest for unit tests
-- Vercel KV / Upstash Redis (REST) for optional cloud sync
+- Vercel KV / Upstash Redis (REST) for optional cloud sync in the web build
 
 ## Local development
 
@@ -143,6 +146,115 @@ npm test            # unit tests
 npm run build       # production build
 npm start           # run the production build
 ```
+
+## Android app (APK)
+
+The phone app needs no server of its own: the same interface is exported as static
+files and shipped inside an Android shell (Capacitor). Two storage modes are
+available, both picked in **Settings**:
+
+- **This device** — records stay in the app's `localStorage`; works in airplane
+  mode, no PIN, no account.
+- **Cloud** — the APK talks to Firebase Authentication and Firebase Realtime
+  Database **directly over REST**, without Vercel, SDK, Cloud Functions or billing.
+  Every device with the same PIN sees one history, so a phone and a tablet stay in
+  sync.
+
+### Building
+
+Requirements: JDK 17, Android SDK with platform `android-34` and build-tools
+`34.0.0`, and `ANDROID_HOME` (or `ANDROID_SDK_ROOT`) pointing at it.
+
+```bash
+npm install
+npm run build:apk    # static export → out/, then copy into android/
+npm run apk          # the same plus Gradle: android/app/build/outputs/apk/release/app-release.apk
+```
+
+`npm run build:apk` is enough while iterating: it rebuilds the web bundle and runs
+`cap sync android`. `npm run apk` also assembles and signs the release APK
+(~3.4 MB).
+
+Install it on the phone by copying the APK over and opening it (Android asks to
+allow installing from this source once).
+
+### How the shared database works
+
+The build script bakes three **public** values from `.env.local` into the bundle
+(see `.env.local.example`):
+
+| Variable in `.env.local` | Ends up as | Purpose |
+| --- | --- | --- |
+| `FIREBASE_API_KEY` | `NEXT_PUBLIC_FIREBASE_API_KEY` | project key |
+| `FIREBASE_DB_URL` | `NEXT_PUBLIC_FIREBASE_DB_URL` | Realtime Database URL |
+| `FIREBASE_EMAIL` | `NEXT_PUBLIC_FIREBASE_EMAIL` | the one shared account |
+
+`FIREBASE_PASSWORD` is the PIN. It is **not** in the APK — whoever installs the app
+still has to type it. Firebase enforces a six-character minimum, so the PIN is
+digits only.
+
+Data access is one rule in `database.rules.json`:
+
+```json
+{ "rules": { ".read": "auth != null", ".write": "auth != null" } }
+```
+
+So the APK gets to read the `apiKey`, `authDomain`, etc. — and the PIN and the rule
+together decide what the data is worth. Firestore, Functions, Hosting: none used.
+Deploy the rules with `firebase deploy --only auth,database`.
+
+There is nothing to migrate from the older Upstash build: `scripts/migrate-to-firebase.mjs`
+copies `elec:ids` / `elec:rec:*` from Upstash (`KV_REST_API_*`) into Firebase
+`records/`, signed in with `FIREBASE_*`. Run it once per database; `--apply`
+writes, without it prints a dry run. Since the keys match, records already written
+by older APK builds stay visible.
+
+### What changes in the APK
+
+- `/api/*` is not part of the bundle; the app either stays on the device or talks
+  to Firebase directly.
+- Exports (JSON backup, CSV, receipt HTML) go through the Android share sheet
+  instead of the browser download folder; the receipt's “Print” button does the
+  same, so it can be sent to a print app.
+- The status bar follows the chosen colour scheme, and the hardware Back button
+  walks the in-app history before closing the app.
+- The top-right badge turns into a button: tap it to pull fresh data from the
+  database. The same happens automatically when the app returns to the foreground.
+- If the cloud cannot be reached, the app keeps showing the cached list behind a
+  warning banner instead of an error page.
+
+### Moving data from the old web app
+
+If the database was already filled from the old data (`migrate-to-firebase.mjs`),
+nothing to do. For a device-only history: in the old PWA **Settings → Download
+JSON**, in the APK **Settings → Import JSON**. Duplicate months are skipped, missing
+ones are added. In cloud mode the same button pair (“Move N records from this
+device”) uploads everything local in one go.
+
+### Release signing
+
+The keystore is deliberately kept out of git:
+
+```
+android/keystore/elektro-release.jks        # signing key
+android/keystore/keystore.properties        # store/key passwords + alias
+```
+
+`android/app/build.gradle` picks it up automatically. **Keep both files**: Android
+only installs an update over an existing app when it is signed with the same key,
+otherwise the app has to be uninstalled (and its records lost). It also refuses a
+build whose `versionCode` is already installed — always bump it (see below).
+
+### Renaming, version bumps, icons
+
+- App label: `android/app/src/main/res/values/strings.xml` (`app_name`).
+- Package: `capacitor.config.ts` (`appId`) + `android/app/build.gradle`
+  (`namespace`, `applicationId`) — then `npx cap sync android`.
+- Version: `versionName` / `versionCode` in `android/app/build.gradle`. Bump
+  `versionCode` on every build you install over an existing app — Android refuses an
+  update with the same or lower code.
+- Icons and splash: generated from `public/icon.svg` by
+  `node scripts/android-assets.mjs`.
 
 ## Cloud sync (phone + computer)
 
@@ -166,20 +278,27 @@ devices, connect a free cloud database:
 The alternative names `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` are also
 supported. If only some of the variables are present, the app stays in local mode.
 
+The APK reaches the same database without Vercel — see
+[How the shared database works](#how-the-shared-database-works).
+
 ### How it works
 
 - Records are stored in Upstash as `elec:rec:<id>` plus an `elec:ids` set.
-- The PIN is verified on the server; an httpOnly session cookie is issued for 400 days.
-  The session is sliding: every authenticated visit renews both the cookie and the
-  Upstash key, so regular use never requires re-entering the PIN.
-- PIN comparison uses SHA-256 with a timing-safe check. Ten failed attempts within
-  15 minutes block sign-in from that IP.
+- In the web build the PIN is verified on the server; an httpOnly session cookie is
+  issued for 400 days. The session is sliding: every authenticated visit renews both
+  the cookie and the Upstash key, so regular use never requires re-entering the PIN.
+- In the APK there is no server and no Upstash: the app signs in to Firebase
+  Authentication with the shared account and the PIN, and reads/writes
+  `records/<id>` under `?auth=<idToken>`. The refresh token lives in `localStorage`,
+  so the PIN is typed once per device.
 - Paid records cannot be deleted until an explicit `{ "unlock": true }` request arrives.
   Their payment date and readings can be corrected without unlocking (`keepPaid`).
 - API routes return `401` without a valid session.
 
 > The PIN protects a personal dashboard; it is not a full multi-user authentication
 > system. Avoid sharing the app link publicly unless you need to.
+>
+> `FIREBASE_PASSWORD` is the same secret as the PIN: do not publish `.env.local`.
 
 ## Deploying to GitHub and Vercel
 
@@ -233,30 +352,39 @@ In the app's Settings:
 
 ```
 app/
-  api/auth/            PIN sign-in and sign-out
-  api/records/         Record CRUD and bulk import
-  api/status/          Storage mode and session state
+  api/auth/            PIN sign-in and sign-out (web build only)
+  api/records/         Record CRUD and bulk import (web build only)
+  api/status/          Storage mode and session state (web build only)
   layout.tsx           Metadata, PWA, service worker, pre-paint theme script
   page.tsx             Main page
+  gas/page.tsx         Gas page
   globals.css          Design system, seven colour schemes, responsive layout, animations
-components/            Form, history, record cards, settings, modals
+components/            Form, history, record cards, settings, modals, native bridge
 lib/
   calc.ts              Calculations, number parsing, validation keys
   format.ts            Locale-aware money, date, month, and number formatting
   i18n/                Five message catalogues, locale detection, translation
   theme/               Colour scheme ids, metadata, storage, pre-paint script
-  client/              localStorage, API client, hooks, export/import
-  server/              Upstash REST client, sessions, PIN, record sanitization
+  client/              localStorage, API client, hooks, export/import, runtime flag
+  client/firebase.ts   Firebase cloud client (REST auth + Realtime Database)
+  sanitize.ts          Record validation, shared by server and client
+  server/              Upstash REST client, sessions, PIN (web build)
+android/               Capacitor project: APK shell, icons, signing config
+scripts/               APK build, icon generation, Upstash → Firebase migration
+capacitor.config.ts    App id, name, webDir, status bar
+firebase.json          Database rules and auth provider config (`firebase deploy`)
 tests/                 Unit tests for calculations, backups, i18n, and themes
 ```
 
 ## Limitations
 
 - This is a personal ledger, not an integration with an electricity supplier;
-  readings are never sent anywhere.
-- In local mode, data is not synced between devices and can be lost if browser data
-  is cleared — download a JSON backup regularly.
-- Cloud mode requires a configured Upstash database and the `APP_PIN` variable.
+  readings are never sent anywhere except the cloud database you configure.
+- A device-only history is not synced between devices and can be lost if app data
+  is cleared — download a JSON backup regularly, or use the cloud mode.
+- Cloud mode in the APK needs the Firebase project values and the shared PIN. The
+  web build still expects the Upstash variables plus `APP_PIN`; the two backends
+  are independent, and only Upstash can be read by the Vercel build.
 
 ## License
 

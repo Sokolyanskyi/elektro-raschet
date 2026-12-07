@@ -10,8 +10,11 @@ import {
   type BackupFile,
 } from "@/lib/client/download";
 import { useRecords } from "@/lib/client/use-records";
+import type { CloudConfig } from "@/lib/client/cloud-config";
+import { EMBEDDED_APP } from "@/lib/client/runtime";
 import {
   currentPeriod,
+  formatDate,
   formatKwh,
   formatM3,
   formatMoney,
@@ -22,6 +25,7 @@ import {
   todayISO,
   yearOf,
 } from "@/lib/format";
+import { useCountUp } from "@/lib/client/use-count-up";
 import type { MeterRecord, MeterType, RecordDraft, Settings } from "@/lib/types";
 import { History } from "./history";
 import { useI18n } from "./i18n-provider";
@@ -41,6 +45,7 @@ import {
 import { LockScreen } from "./lock-screen";
 import { MeterNav } from "./meter-nav";
 import { ConfirmDialog } from "./modal";
+import { PayToggle } from "./pay-toggle";
 import { RecordForm } from "./record-form";
 import { ReceiptDialog } from "./receipt-dialog";
 import { SettingsDialog } from "./settings-dialog";
@@ -49,6 +54,7 @@ import { useRecordsStore } from "./records-provider";
 type ConfirmState =
   | { kind: "delete"; record: MeterRecord }
   | { kind: "unlock"; record: MeterRecord }
+  | { kind: "payAll"; records: MeterRecord[] }
   | {
       kind: "import";
       records: MeterRecord[];
@@ -165,6 +171,24 @@ export function AppShell({ meter }: { meter: MeterType }) {
     };
   }, [records]);
 
+  // Неоплаченные расчёты этого счётчика: чекбокс в блоке «До сплати»
+  // закрывает либо один счёт, либо все сразу (с подтверждением).
+  const unpaidRecords = useMemo(
+    () => records.filter((record) => !record.paid),
+    [records],
+  );
+
+  const lastPaidAt = useMemo(() => {
+    let latest: string | null = null;
+    for (const record of records) {
+      if (record.paidAt && (!latest || record.paidAt > latest)) latest = record.paidAt;
+    }
+    return latest;
+  }, [records]);
+
+  // Сумма долга плавно уходит в ноль после отметки оплаты.
+  const debtShown = useCountUp(stats.debt);
+
   const activeMonthRecord = useMemo(() => {
     const chosen = selectedMonth
       ? records.find((record) => record.period === selectedMonth)
@@ -237,6 +261,16 @@ export function AppShell({ meter }: { meter: MeterType }) {
     }
   };
 
+  /** Чекбокс «Оплата»: один долг закрывается сразу, несколько — после подтверждения. */
+  const payOutstanding = () => {
+    if (unpaidRecords.length === 0) return;
+    if (unpaidRecords.length === 1) {
+      void markPaid(unpaidRecords[0], todayISO());
+      return;
+    }
+    setConfirm({ kind: "payAll", records: unpaidRecords });
+  };
+
   const handleConfirm = async () => {
     if (!confirm) return;
     try {
@@ -247,6 +281,12 @@ export function AppShell({ meter }: { meter: MeterType }) {
       } else if (confirm.kind === "unlock") {
         await store.setPaid(confirm.record.id, false);
         notify(t("toast.unlocked", { month: monthLabel(confirm.record.period, locale) }));
+      } else if (confirm.kind === "payAll") {
+        const paidAt = paidAtFromDate(todayISO());
+        for (const record of confirm.records) {
+          await store.setPaid(record.id, true, paidAt);
+        }
+        notify(t("toast.paidBulk", { count: confirm.records.length }));
       } else {
         const result = await store.importRecords(confirm.records, confirm.settings);
         notify(
@@ -268,7 +308,7 @@ export function AppShell({ meter }: { meter: MeterType }) {
     }
   };
 
-  const handleExportJson = () => {
+  const handleExportJson = async () => {
     const payload: BackupFile = {
       app: "elektro-raschet",
       version: 1,
@@ -276,11 +316,15 @@ export function AppShell({ meter }: { meter: MeterType }) {
       settings: store.settings,
       records: store.records,
     };
-    downloadJson(`elektro-raschet-${todayISO()}.json`, payload);
-    notify(t("toast.backupDownloaded"));
+    try {
+      await downloadJson(`elektro-raschet-${todayISO()}.json`, payload);
+      notify(t("toast.backupDownloaded"));
+    } catch (cause) {
+      notify(cause instanceof Error ? cause.message : t("toast.actionFailed"), "error");
+    }
   };
 
-  const handleExportCsv = () => {
+  const handleExportCsv = async () => {
     const rows: (string | number)[][] = [
       [
         t("csv.type"),
@@ -338,8 +382,12 @@ export function AppShell({ meter }: { meter: MeterType }) {
       ]);
     }
 
-    downloadCsv(`elektro-raschet-${todayISO()}.csv`, rows);
-    notify(t("toast.csvDownloaded"));
+    try {
+      await downloadCsv(`elektro-raschet-${todayISO()}.csv`, rows);
+      notify(t("toast.csvDownloaded"));
+    } catch (cause) {
+      notify(cause instanceof Error ? cause.message : t("toast.actionFailed"), "error");
+    }
   };
 
   const handleImportFile = async (file: File) => {
@@ -380,6 +428,22 @@ export function AppShell({ meter }: { meter: MeterType }) {
     }
   };
 
+  /** Ручная синхронизация общей базы (кнопка в настройках и в баннере). */
+  const syncNow = async () => {
+    await store.refresh();
+    if (!store.offline) notify(t("cloud.synced"));
+  };
+
+  const connectCloud = async (config: CloudConfig, pin: string) => {
+    await store.connectCloud(config, pin);
+    notify(t("cloud.connectedOk"));
+  };
+
+  const disconnectCloud = () => {
+    store.disconnectCloud();
+    notify(t("cloud.disconnectedOk"));
+  };
+
   const openHistoryFor = (record: MeterRecord) => {
     setSelectedYear(yearOf(record.period));
     window.setTimeout(() => {
@@ -416,7 +480,7 @@ export function AppShell({ meter }: { meter: MeterType }) {
   }
 
   if (store.mode === "locked") {
-    return <LockScreen onSignIn={store.signIn} />;
+    return <LockScreen onSignIn={store.signIn} setup={store.cloud?.pinSetup === true} />;
   }
 
   if (store.mode === "error") {
@@ -451,6 +515,9 @@ export function AppShell({ meter }: { meter: MeterType }) {
           onImportFile={handleImportFile}
           onPushLocal={pushLocal}
           onSignOut={signOut}
+          onConnect={connectCloud}
+          onDisconnect={disconnectCloud}
+          onSync={syncNow}
         />
       </div>
     );
@@ -461,13 +528,25 @@ export function AppShell({ meter }: { meter: MeterType }) {
       ? t("confirm.deleteTitle")
       : confirm?.kind === "unlock"
         ? t("confirm.unlockTitle")
-        : t("confirm.importTitle");
+        : confirm?.kind === "payAll"
+          ? t("confirm.payAllTitle")
+          : t("confirm.importTitle");
 
   const confirmMessage =
     confirm?.kind === "delete" ? (
       t("confirm.deleteText", { month: monthLabel(confirm.record.period, locale) })
     ) : confirm?.kind === "unlock" ? (
       t("confirm.unlockText", { month: monthLabel(confirm.record.period, locale) })
+    ) : confirm?.kind === "payAll" ? (
+      t("confirm.payAllText", {
+        count: confirm.records.length,
+        sum: formatMoney(
+          Math.round(
+            confirm.records.reduce((sum, record) => sum + calculateUsage(record).total, 0) * 100,
+          ) / 100,
+          locale,
+        ),
+      })
     ) : confirm?.kind === "import" ? (
       <>
         {t("confirm.importText", { count: confirm.records.length })}
@@ -482,6 +561,15 @@ export function AppShell({ meter }: { meter: MeterType }) {
       ? formatM3(activeMonthUsage.totalUsage, locale)
       : formatKwh(activeMonthUsage.totalUsage, locale)
     : "—";
+
+  const payHint =
+    stats.unpaidCount > 0
+      ? stats.unpaidCount === 1
+        ? monthLabel(unpaidRecords[0].period, locale)
+        : t("stats.payToggleBulk", { count: stats.unpaidCount })
+      : lastPaidAt
+        ? formatDate(lastPaidAt, locale)
+        : t("side.statusPaid");
 
   return (
     <>
@@ -507,14 +595,22 @@ export function AppShell({ meter }: { meter: MeterType }) {
           </a>
 
           <div className="topbar-actions">
-            <span className={`storage-badge ${store.mode === "cloud" ? "is-cloud" : "is-local"}`}>
+            <button
+              type="button"
+              className={`storage-badge ${store.mode === "cloud" ? "is-cloud" : "is-local"} ${
+                store.mode === "cloud" ? "is-button" : ""
+              }`}
+              onClick={store.mode === "cloud" ? () => void syncNow() : undefined}
+              aria-label={store.mode === "cloud" ? t("cloud.sync") : undefined}
+              disabled={store.mode !== "cloud" || store.busy}
+            >
               {store.mode === "cloud" ? (
                 <CloudIcon width={15} height={15} />
               ) : (
                 <DeviceIcon width={15} height={15} />
               )}
               {store.mode === "cloud" ? t("header.cloud") : t("header.local")}
-            </span>
+            </button>
             <button
               type="button"
               className="icon-btn"
@@ -576,14 +672,27 @@ export function AppShell({ meter }: { meter: MeterType }) {
             </div>
 
             <div className="stats">
-              <div className={`stat ${stats.debt > 0 ? "stat-debt" : "stat-clear"}`}>
+              <div className={`stat stat-pay ${stats.debt > 0 ? "stat-debt" : "stat-clear"}`}>
                 <span className="stat-label">{t("stats.toPay")}</span>
-                <b className="stat-value">{formatMoney(stats.debt, locale)}</b>
+                <b className="stat-value">{formatMoney(debtShown, locale)}</b>
                 <span className="stat-sub">
                   {stats.unpaidCount > 0
                     ? t("stats.unpaid", { count: stats.unpaidCount })
                     : t("stats.allPaid")}
                 </span>
+                {records.length > 0 ? (
+                  <PayToggle
+                    checked={stats.unpaidCount === 0}
+                    busy={store.busy}
+                    label={
+                      stats.unpaidCount === 0
+                        ? t("stats.payTogglePaid")
+                        : t("stats.payToggle")
+                    }
+                    hint={payHint}
+                    onPay={payOutstanding}
+                  />
+                ) : null}
               </div>
               <div className="stat">
                 <span className="stat-label">{t("stats.monthUsage")}</span>
@@ -612,7 +721,7 @@ export function AppShell({ meter }: { meter: MeterType }) {
             </div>
           </section>
 
-          {store.mode === "local" ? (
+          {store.mode === "local" && !EMBEDDED_APP ? (
             <div className="storage-banner">
               <span className="storage-banner-icon">
                 <DeviceIcon width={20} height={20} />
@@ -627,6 +736,26 @@ export function AppShell({ meter }: { meter: MeterType }) {
                 onClick={() => setSettingsOpen(true)}
               >
                 {t("banner.configure")}
+              </button>
+            </div>
+          ) : null}
+
+          {store.offline ? (
+            <div className="storage-banner is-warning">
+              <span className="storage-banner-icon">
+                <CloudIcon width={20} height={20} />
+              </span>
+              <div>
+                <b>{t("cloud.offline")}</b>
+                <p>{store.error ?? t("cloud.network")}</p>
+              </div>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => void syncNow()}
+                disabled={store.busy}
+              >
+                {t("cloud.sync")}
               </button>
             </div>
           ) : null}
@@ -836,6 +965,9 @@ export function AppShell({ meter }: { meter: MeterType }) {
         onImportFile={handleImportFile}
         onPushLocal={pushLocal}
         onSignOut={signOut}
+        onConnect={connectCloud}
+        onDisconnect={disconnectCloud}
+        onSync={syncNow}
       />
 
       <ConfirmDialog
@@ -847,7 +979,9 @@ export function AppShell({ meter }: { meter: MeterType }) {
             ? t("confirm.deleteAction")
             : confirm?.kind === "unlock"
               ? t("confirm.unlockAction")
-              : t("confirm.importAction")
+              : confirm?.kind === "payAll"
+                ? t("confirm.payAllAction")
+                : t("confirm.importAction")
         }
         danger={confirm?.kind === "delete"}
         busy={store.busy}

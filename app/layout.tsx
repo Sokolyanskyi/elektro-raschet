@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { I18nProvider } from "@/components/i18n-provider";
+import { NativeShell } from "@/components/native-shell";
 import { RecordsProvider } from "@/components/records-provider";
 import { ServiceWorkerRegister } from "@/components/service-worker-register";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -45,6 +46,7 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body>
+        <NativeShell />
         <ServiceWorkerRegister />
         <ThemeProvider>
           <I18nProvider>

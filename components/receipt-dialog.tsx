@@ -2,6 +2,7 @@
 
 import { useMemo, useRef } from "react";
 import { downloadFile } from "@/lib/client/download";
+import { isNativeShell } from "@/lib/client/runtime";
 import { monthLabel } from "@/lib/format";
 import {
   buildReceiptHtml,
@@ -28,12 +29,18 @@ export function ReceiptDialog({ record, onClose }: ReceiptDialogProps) {
     [record, locale, t],
   );
 
-  const handleDownload = () => {
+  const handleDownload = async () => {
     if (!record) return;
-    downloadFile(receiptFileName(record), html, "text/html;charset=utf-8");
+    await downloadFile(receiptFileName(record), html, "text/html;charset=utf-8");
   };
 
   const handlePrint = () => {
+    // В APK window.print() у WebView нет: файл открывается через системное
+    // «Поделиться», откуда его можно отправить в приложение печати.
+    if (isNativeShell() && record) {
+      void downloadFile(receiptFileName(record), html, "text/html;charset=utf-8");
+      return;
+    }
     const frame = frameRef.current;
     if (!frame?.contentWindow) return;
     frame.contentWindow.focus();

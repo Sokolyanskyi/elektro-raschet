@@ -10,6 +10,7 @@ next-env.d.ts
 
 # production
 /build
+/dist
 
 # misc
 .DS_Store
@@ -28,8 +29,23 @@ yarn-error.log*
 # vercel
 .vercel
 
+# android (Capacitor)
+/android/local.properties
+/android/.gradle/
+/android/build/
+/android/app/build/
+/android/app/src/main/assets/public/
+/android/capacitor-cordova-android-plugins/build/
+# Ключ подписи: без него нельзя выпустить обновление поверх установленного APK.
+/android/keystore/*.jks
+/android/keystore/keystore.properties
+/.apk-build/
+
 # typescript
 *.tsbuildinfo
 
 # tests
 /coverage
+
+# local env with real values (never commit)
+.env.local.example

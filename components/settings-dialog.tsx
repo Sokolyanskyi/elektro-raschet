@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { parseNumber } from "@/lib/calc";
+import { BUILTIN_CLOUD, type CloudConfig } from "@/lib/client/cloud-config";
+import { EMBEDDED_APP } from "@/lib/client/runtime";
 import { toInputValue } from "@/lib/format";
 import { LOCALES, LOCALE_META } from "@/lib/i18n";
 import { THEMES, THEME_META } from "@/lib/theme";
@@ -35,6 +37,167 @@ interface SettingsDialogProps {
   onImportFile: (file: File) => void;
   onPushLocal: () => void;
   onSignOut: () => void;
+  /** Только в APK: подключение к общей базе и ручная синхронизация. */
+  onConnect?: (config: CloudConfig, pin: string) => Promise<void>;
+  onDisconnect?: () => void;
+  onSync?: () => void;
+}
+
+/**
+ * Форма подключения нового устройства к общей базе. Адрес базы, apiKey и
+ * аккаунт приходят из сборки, но их можно ввести вручную — тогда APK не нужно
+ * пересобирать, чтобы подключить телефон.
+ */
+function CloudConnectForm({
+  busy,
+  onConnect,
+  onDisconnect,
+}: {
+  busy: boolean;
+  onConnect: (config: CloudConfig, pin: string) => Promise<void>;
+  onDisconnect?: () => void;
+}) {
+  const { t } = useI18n();
+  const builtin = BUILTIN_CLOUD;
+  const [dbUrl, setDbUrl] = useState(builtin.dbUrl);
+  const [apiKey, setApiKey] = useState(builtin.apiKey);
+  const [email, setEmail] = useState(builtin.email);
+  const [pin, setPin] = useState("");
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    setDbUrl(builtin.dbUrl);
+    setApiKey(builtin.apiKey);
+    setEmail(builtin.email);
+  }, [builtin.dbUrl, builtin.apiKey, builtin.email]);
+
+  const submit = async () => {
+    if (!dbUrl.trim() || !apiKey.trim() || !email.trim()) {
+      setError(t("cloud.error"));
+      return;
+    }
+    if (!pin.trim()) {
+      setError(t("lock.enterPin"));
+      return;
+    }
+    setSubmitting(true);
+    setError(null);
+    try {
+      await onConnect(
+        { dbUrl: dbUrl.trim(), apiKey: apiKey.trim(), email: email.trim() },
+        pin.trim(),
+      );
+      setPin("");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : t("cloud.error"));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="storage-card is-local">
+      <div className="storage-card-head">
+        <span className="storage-dot" />
+        <b>{t("cloud.notConnected")}</b>
+      </div>
+      <p>{t("cloud.text")}</p>
+
+      <div className="rates-grid">
+        <div className="field">
+          <label htmlFor="cloudPin">{t("cloud.pinLabel")}</label>
+          <input
+            id="cloudPin"
+            className="input"
+            type="password"
+            inputMode="numeric"
+            autoComplete="current-password"
+            value={pin}
+            onChange={(event) => setPin(event.target.value)}
+            placeholder={t("cloud.pinHint")}
+          />
+        </div>
+      </div>
+
+      <button
+        type="button"
+        className="cloud-advanced-toggle"
+        aria-expanded={showAdvanced}
+        onClick={() => setShowAdvanced((value) => !value)}
+      >
+        {t("cloud.advanced")}
+      </button>
+
+      {showAdvanced ? (
+        <div className="rates-grid">
+          <div className="field cloud-field-wide">
+            <label htmlFor="cloudUrl">{t("cloud.urlLabel")}</label>
+            <input
+              id="cloudUrl"
+              className="input"
+              type="url"
+              inputMode="url"
+              autoComplete="off"
+              spellCheck={false}
+              value={dbUrl}
+              onChange={(event) => setDbUrl(event.target.value)}
+              placeholder="https://…firebasedatabase.app"
+            />
+          </div>
+          <div className="field cloud-field-wide">
+            <label htmlFor="cloudToken">{t("cloud.apiKeyLabel")}</label>
+            <input
+              id="cloudToken"
+              className="input"
+              type="text"
+              autoComplete="off"
+              spellCheck={false}
+              value={apiKey}
+              onChange={(event) => setApiKey(event.target.value)}
+            />
+          </div>
+          <div className="field cloud-field-wide">
+            <label htmlFor="cloudEmail">{t("cloud.emailLabel")}</label>
+            <input
+              id="cloudEmail"
+              className="input"
+              type="email"
+              autoComplete="off"
+              spellCheck={false}
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+            />
+          </div>
+        </div>
+      ) : null}
+
+      {error ? <p className="field-error">{error}</p> : null}
+
+      <div className="storage-actions">
+        <button
+          type="button"
+          className="btn btn-primary btn-sm"
+          onClick={() => void submit()}
+          disabled={busy || submitting}
+        >
+          <CloudIcon width={16} height={16} />
+          {t("cloud.connect")}
+        </button>
+        {onDisconnect ? (
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={onDisconnect}
+            disabled={busy || submitting}
+          >
+            {t("cloud.disconnect")}
+          </button>
+        ) : null}
+      </div>
+    </div>
+  );
 }
 
 export function SettingsDialog({
@@ -51,8 +214,12 @@ export function SettingsDialog({
   onImportFile,
   onPushLocal,
   onSignOut,
+  onConnect,
+  onDisconnect,
+  onSync,
 }: SettingsDialogProps) {
   const { locale, setLocale, t } = useI18n();
+  const isEmbeddedApp = EMBEDDED_APP;
   const { theme, setTheme } = useTheme();
   const [dayRate, setDayRate] = useState(toInputValue(settings.dayRate, locale));
   const [nightRate, setNightRate] = useState(toInputValue(settings.nightRate, locale));
@@ -302,6 +469,16 @@ export function SettingsDialog({
             </div>
             <p>{t("settings.cloudText")}</p>
             <div className="storage-actions">
+              {onSync ? (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={onSync}
+                  disabled={busy}
+                >
+                  {t("cloud.sync")}
+                </button>
+              ) : null}
               {localCount > 0 ? (
                 <button
                   type="button"
@@ -321,8 +498,19 @@ export function SettingsDialog({
               >
                 {t("settings.signOut")}
               </button>
-            </div>
+              {onDisconnect ? (
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={onDisconnect}
+                  disabled={busy}
+                >
+                  {t("cloud.disconnect")}
+                </button>
+              ) : null}            </div>
           </div>
+        ) : isEmbeddedApp && onConnect ? (
+          <CloudConnectForm busy={busy} onConnect={onConnect} onDisconnect={onDisconnect} />
         ) : (
           <div className="storage-card is-local">
             <div className="storage-card-head">
@@ -330,15 +518,18 @@ export function SettingsDialog({
               <b>{t("settings.localTitle")}</b>
             </div>
             <p>{t("settings.localText")}</p>
-            <div className="setup-box">
-              <b>{t("settings.setupTitle")}</b>
-              <ol>
-                <li>{t("settings.setupStep1")}</li>
-                <li>{t("settings.setupStep2")}</li>
-                <li>{t("settings.setupStep3")}</li>
-                <li>{t("settings.setupStep4")}</li>
-              </ol>
-            </div>
+            {/* В APK облака нет — инструкция по его настройке осталась бы тупиком. */}
+            {EMBEDDED_APP ? null : (
+              <div className="setup-box">
+                <b>{t("settings.setupTitle")}</b>
+                <ol>
+                  <li>{t("settings.setupStep1")}</li>
+                  <li>{t("settings.setupStep2")}</li>
+                  <li>{t("settings.setupStep3")}</li>
+                  <li>{t("settings.setupStep4")}</li>
+                </ol>
+              </div>
+            )}
           </div>
         )}
       </div>

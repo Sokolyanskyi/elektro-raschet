@@ -2,18 +2,29 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { tNow } from "@/lib/i18n";
-import type { CloudStatus, MeterRecord, RecordDraft, Settings, StorageMode } from "@/lib/types";
+import type {
+  CloudStatus,
+  MeterRecord,
+  RecordDraft,
+  Settings,
+  StorageMode,
+} from "@/lib/types";
 import {
   ApiError,
+  cloudConfig,
   createCloudRecord,
   deleteCloudRecord,
   getStatus,
+  hasCloud,
+  isOffline,
   listCloudRecords,
   login,
   logout,
   mergeCloudRecords,
   updateCloudRecord,
 } from "./api";
+import { cachedRecords, signOut as cloudSignOut } from "./firebase";
+import { saveCloudConfig, type CloudConfig } from "./cloud-config";
 import {
   DEFAULT_SETTINGS,
   loadLocalRecords,
@@ -37,6 +48,8 @@ export interface RecordsStore {
   settings: Settings;
   cloud: CloudStatus | null;
   error: string | null;
+  /** Нет связи с облаком: показаны данные из локального кэша. */
+  offline: boolean;
   busy: boolean;
   localCount: number;
   refresh: () => Promise<void>;
@@ -52,6 +65,8 @@ export interface RecordsStore {
   updateSettings: (settings: Settings) => void;
   signIn: (pin: string) => Promise<void>;
   signOut: () => Promise<void>;
+  connectCloud: (config: CloudConfig, pin: string) => Promise<void>;
+  disconnectCloud: () => void;
 }
 
 export function useRecords(): RecordsStore {
@@ -60,6 +75,7 @@ export function useRecords(): RecordsStore {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [cloud, setCloud] = useState<CloudStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [offline, setOffline] = useState(false);
   const [busy, setBusy] = useState(false);
   const [localCount, setLocalCount] = useState(0);
   const mounted = useRef(true);
@@ -93,12 +109,14 @@ export function useRecords(): RecordsStore {
       if (!status.cloud) {
         setRecords(loadLocalRecords());
         setMode("local");
+        setOffline(false);
         return;
       }
 
       if (!status.authenticated) {
         setRecords([]);
         setMode("locked");
+        setOffline(false);
         return;
       }
 
@@ -106,8 +124,19 @@ export function useRecords(): RecordsStore {
       if (!mounted.current) return;
       setRecords(sortRecords(list));
       setMode("cloud");
+      setOffline(false);
     } catch (cause) {
       if (!mounted.current) return;
+      // Нет сети, но данные уже читались раньше — показываем кэш вместо
+      // пустого экрана ошибки, чтобы приложение оставалось рабочим в дороге.
+      if (isOffline(cause) && hasCloud()) {
+        const cached = cachedRecords();
+        setRecords(cached);
+        setMode(cached.length > 0 ? "cloud" : "error");
+        setOffline(true);
+        setError(errorMessage(cause));
+        return;
+      }
       setMode("error");
       setError(errorMessage(cause));
     }
@@ -116,6 +145,43 @@ export function useRecords(): RecordsStore {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  // Общая база: подтягиваем изменения, когда к приложению возвращаются.
+  useEffect(() => {
+    if (mode !== "cloud" && mode !== "local") return;
+
+    const onFocus = () => {
+      if (mode === "cloud") void refresh();
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible" && mode === "cloud") void refresh();
+    };
+
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [mode, refresh]);
+
+  // Capacitor: возврат из фона (Android не всегда шлёт focus в WebView).
+  useEffect(() => {
+    if (mode !== "cloud") return;
+    let remove: (() => void) | null = null;
+    void (async () => {
+      try {
+        const { App } = await import("@capacitor/app");
+        const listener = await App.addListener("appStateChange", ({ isActive }) => {
+          if (isActive) void refresh();
+        });
+        remove = () => void listener.remove();
+      } catch {
+        // Плагина нет (браузер) — остаётся window.focus.
+      }
+    })();
+    return () => remove?.();
+  }, [mode, refresh]);
 
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
@@ -132,12 +198,12 @@ export function useRecords(): RecordsStore {
     setBusy(true);
     try {
       return await action();
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 401 && mounted.current) {
+    } catch (caught) {
+      if (caught instanceof ApiError && caught.status === 401 && mounted.current) {
         setRecords([]);
         setMode("locked");
       }
-      throw error;
+      throw caught;
     } finally {
       if (mounted.current) setBusy(false);
     }
@@ -322,12 +388,30 @@ export function useRecords(): RecordsStore {
     [withBusy],
   );
 
+  /** Подключение нового устройства к общей базе: параметры базы и PIN. */
+  const connectCloud = useCallback(
+    (config: CloudConfig, pin: string) =>
+      withBusy(async () => {
+        saveCloudConfig(config);
+        await login(pin);
+        await refresh();
+      }),
+    [refresh, withBusy],
+  );
+
+  const disconnectCloud = useCallback(() => {
+    cloudSignOut();
+    saveCloudConfig(null);
+    void refresh();
+  }, [refresh]);
+
   return {
     mode,
     records,
     settings,
     cloud,
     error,
+    offline,
     busy,
     localCount,
     refresh,
@@ -339,5 +423,7 @@ export function useRecords(): RecordsStore {
     updateSettings,
     signIn,
     signOut,
+    connectCloud,
+    disconnectCloud,
   };
 }

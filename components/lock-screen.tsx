@@ -1,14 +1,17 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { hasCloud } from "@/lib/client/api";
 import { useI18n } from "./i18n-provider";
 import { BoltIcon, LockIcon } from "./icons";
 
 interface LockScreenProps {
   onSignIn: (pin: string) => Promise<void>;
+  /** Облако ещё без PIN: код задаётся здесь и работает на всех устройствах. */
+  setup?: boolean;
 }
 
-export function LockScreen({ onSignIn }: LockScreenProps) {
+export function LockScreen({ onSignIn, setup = false }: LockScreenProps) {
   const { t } = useI18n();
   const [pin, setPin] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -39,7 +42,7 @@ export function LockScreen({ onSignIn }: LockScreenProps) {
         </span>
         <p className="eyebrow">{t("lock.eyebrow")}</p>
         <h1>{t("app.name")}</h1>
-        <p className="lock-sub">{t("lock.subtitle")}</p>
+        <p className="lock-sub">{setup ? t("cloud.setupText") : t("lock.subtitle")}</p>
 
         <form onSubmit={handleSubmit} className="lock-form">
           <label htmlFor="pin" className="sr-only">
@@ -65,11 +68,20 @@ export function LockScreen({ onSignIn }: LockScreenProps) {
           </button>
         </form>
 
-        <p className="lock-hint">
-          {t("lock.hintBefore")}
-          <code>APP_PIN</code>
-          {t("lock.hintAfter")}
-        </p>
+        {/* Подсказка про APP_PIN верна только для серверной версии. */}
+        {setup ? null : hasCloud() ? (
+          <p className="lock-hint">
+            {t("lock.hintBefore")}
+            <code>FIREBASE_PASSWORD</code>
+            {t("lock.hintCloudAfter")}
+          </p>
+        ) : (
+          <p className="lock-hint">
+            {t("lock.hintBefore")}
+            <code>APP_PIN</code>
+            {t("lock.hintAfter")}
+          </p>
+        )}
       </div>
     </main>
   );

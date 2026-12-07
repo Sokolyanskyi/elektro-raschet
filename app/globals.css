@@ -498,6 +498,22 @@ a {
   border-color: transparent;
 }
 
+/* Кнопка-бейдж: тап по нему — ручная синхронизация облака. */
+.storage-badge.is-button {
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.storage-badge.is-button:hover {
+  transform: translateY(-1px);
+}
+
+.storage-badge.is-button:disabled {
+  cursor: default;
+  transform: none;
+}
+
 @media (max-width: 460px) {
   .brand-text small {
     display: none;
@@ -640,6 +656,8 @@ a {
   background: var(--surface);
   box-shadow: var(--shadow-sm);
   min-width: 0;
+  /* Карточка — контейнер: чекбокс оплаты подстраивается под её ширину. */
+  container-type: inline-size;
 }
 
 .stat:first-child {
@@ -691,6 +709,280 @@ a {
 
 .stat-clear .stat-value {
   color: var(--success);
+}
+
+/* ---------------------------- pay toggle ---------------------------------- */
+
+/* Сумма долга перекрашивается вместе со сменой состояния карточки. */
+.stat-pay .stat-value {
+  transition: color 0.45s ease;
+}
+
+/* Мобильная карточка на всю ширину: сумма слева, чекбокс справа.
+   Ниже 640px сетка в две колонки и первая карточка занимает обе,
+   поэтому признак — сама точка перелома, а не ширина контейнера
+   (контейнерный запрос не действует на элемент-контейнер). */
+@media (max-width: 639px) {
+  .stat-pay {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto auto;
+    align-items: center;
+    column-gap: 12px;
+  }
+
+  .stat-pay .stat-label,
+  .stat-pay .stat-value,
+  .stat-pay .stat-sub {
+    grid-column: 1;
+    min-width: 0;
+    justify-self: start;
+  }
+
+  .stat-pay .stat-label {
+    grid-row: 1;
+    margin-bottom: 4px;
+  }
+
+  .stat-pay .stat-value {
+    grid-row: 2;
+  }
+
+  .stat-pay .stat-sub {
+    grid-row: 3;
+  }
+
+  .stat-pay .pay-toggle {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    align-self: center;
+    width: auto;
+    margin-top: 0;
+    padding: 6px 9px 6px 7px;
+  }
+}
+
+.pay-toggle {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  max-width: 100%;
+  margin-top: 11px;
+  padding: 6px 9px 6px 7px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  cursor: pointer;
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background 0.24s ease,
+    border-color 0.24s ease,
+    box-shadow 0.24s ease;
+}
+
+.pay-toggle::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--success-soft);
+  opacity: 0;
+  transform: scaleX(0.35);
+  transform-origin: left center;
+  transition:
+    opacity 0.26s ease,
+    transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pay-toggle > * {
+  position: relative;
+  z-index: 1;
+}
+
+.pay-toggle:hover {
+  border-color: var(--success-border);
+  box-shadow: var(--shadow-sm);
+}
+
+.pay-toggle input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pay-toggle-box {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 7px;
+  background: var(--surface-2);
+  color: transparent;
+  transition:
+    background 0.24s ease,
+    border-color 0.24s ease,
+    color 0.24s ease,
+    transform 0.24s ease;
+}
+
+.pay-toggle-mark {
+  width: 16px;
+  height: 16px;
+  overflow: visible;
+}
+
+.pay-toggle-mark path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 22;
+  stroke-dashoffset: 22;
+  transition: stroke-dashoffset 0.34s cubic-bezier(0.65, 0, 0.35, 1) 0.06s;
+}
+
+.pay-toggle-ring {
+  position: absolute;
+  inset: -4px;
+  border-radius: 12px;
+  border: 1.5px solid var(--success-border);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pay-toggle input:focus-visible + .pay-toggle-box {
+  outline: 2px solid var(--brand);
+  outline-offset: 3px;
+}
+
+.pay-toggle.is-checked {
+  border-color: var(--success-border);
+  cursor: default;
+}
+
+.pay-toggle.is-checked::before {
+  opacity: 1;
+  transform: none;
+}
+
+.pay-toggle.is-checked .pay-toggle-box {
+  background: var(--success);
+  border-color: var(--success);
+  color: var(--on-success);
+}
+
+.pay-toggle.is-checked .pay-toggle-mark path {
+  stroke-dashoffset: 0;
+}
+
+.pay-toggle.is-checked .pay-toggle-text b {
+  color: var(--success);
+}
+
+.pay-toggle.is-busy {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+/* Импульс живёт только после нажатия, не на загрузке страницы. */
+.pay-toggle.is-pulse .pay-toggle-box {
+  animation: pay-box-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.pay-toggle.is-pulse .pay-toggle-ring {
+  animation: pay-ring 0.62s ease-out;
+}
+
+.pay-toggle-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  min-width: 0;
+}
+
+.pay-toggle-text b {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.pay-toggle-text small {
+  font-size: 9.5px;
+  line-height: 1.25;
+  color: var(--muted-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+/* В узкой карточке подпись под чекбоксом не помещается — прячем её,
+   размер самой карточки при этом не меняется. */
+@container (max-width: 215px) {
+  .pay-toggle-text small {
+    display: none;
+  }
+}
+
+/* Совсем узкая колонка: сжимаем бокс и шрифт, чтобы слово влезло целиком. */
+@container (max-width: 140px) {
+  .pay-toggle {
+    gap: 6px;
+    padding: 5px 6px;
+  }
+
+  .pay-toggle-box {
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+  }
+
+  .pay-toggle-mark {
+    width: 13px;
+    height: 13px;
+  }
+
+  .pay-toggle-text b {
+    font-size: 10px;
+  }
+}
+
+@keyframes pay-box-pop {
+  0% {
+    transform: scale(0.86);
+  }
+  55% {
+    transform: scale(1.14);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes pay-ring {
+  0% {
+    opacity: 0.85;
+    transform: scale(0.82);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.6);
+  }
 }
 
 @media (min-width: 640px) {
@@ -755,6 +1047,16 @@ a {
 .storage-banner .btn {
   margin-left: auto;
   flex: 0 0 auto;
+}
+
+/* Нет связи с облаком: показаны сохранённые данные. */
+.storage-banner.is-warning {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--warning, #f59e0b) 45%, transparent);
+}
+
+.storage-banner.is-warning .storage-banner-icon {
+  color: var(--warning, #f59e0b);
 }
 
 @media (max-width: 680px) {
@@ -1604,6 +1906,24 @@ a {
 
 .rates-grid .rates-hint {
   grid-column: 1 / -1;
+}
+
+/* Форма подключения к облаку: адрес и токен занимают всю ширину. */
+.cloud-field-wide {
+  grid-column: 1 / -1;
+}
+
+.cloud-advanced-toggle {
+  display: block;
+  margin: 10px 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 11.5px;
+  text-decoration: underline dotted;
+  cursor: pointer;
 }
 
 .rates-hint {

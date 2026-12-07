@@ -51,6 +51,7 @@ const ru = {
   "lock.submit": "Войти",
   "lock.hintBefore": "PIN-код задаётся владельцем приложения в переменной ",
   "lock.hintAfter": " на Vercel. Сессия продлевается при каждом входе — повторно вводить PIN не нужно.",
+  "lock.hintCloudAfter": " — он же вход на других устройствах. Сессия держится сама, повторно вводить PIN не нужно.",
   "lock.fallback": "Не удалось войти",
 
   "header.cloud": "Облако",
@@ -72,6 +73,9 @@ const ru = {
   "stats.monthUsage": "Расход за месяц",
   "stats.monthPaid": "Оплачено за месяц",
   "stats.noData": "нет данных",
+  "stats.payToggle": "Оплата",
+  "stats.payTogglePaid": "Оплачено",
+  "stats.payToggleBulk": "все {count} сразу",
 
   "banner.localTitle": "Данные хранятся только в этом браузере",
   "banner.localText":
@@ -287,10 +291,15 @@ const ru = {
   "confirm.deleteAction": "Удалить",
   "confirm.unlockAction": "Снять оплату",
   "confirm.importAction": "Импортировать",
+  "confirm.payAllTitle": "Отметить всё оплаченным?",
+  "confirm.payAllText":
+    "{count} расчётов на сумму {sum} станут оплаченными. Дата оплаты — сегодня.",
+  "confirm.payAllAction": "Оплатить всё",
 
   "toast.paid": "Оплата за {month} отмечена — дата сохранена",
   "toast.paidDateUpdated": "Дата оплаты за {month} обновлена",
   "toast.paidError": "Не удалось отметить оплату",
+  "toast.paidBulk": "Отмечено оплаченными: {count}",
   "toast.deleted": "Расчёт за {month} удалён",
   "toast.unlocked":
     "Оплата за {month} отменена — расчёт разблокирован",
@@ -384,6 +393,37 @@ const ru = {
   "settings.gasRateLabel": "Газ, ₴/м³",
   "settings.gasDeliveryLabel": "Доставка газа, ₴/мес",
   "footer.summaryGas": "Личный расчёт газа · {gas} ₴ за м³",
+
+  "cloud.title": "Облако",
+  "cloud.subtitle": "Общая база для всех устройств",
+  "cloud.connected": "Подключено",
+  "cloud.notConnected": "Не подключено",
+  "cloud.text":
+    "Записи хранятся в облаке: любое устройство с этим PIN видит одну и ту же историю.",
+  "cloud.connect": "Подключить",
+  "cloud.disconnect": "Отключить",
+  "cloud.urlLabel": "Адрес базы",
+  "cloud.tokenLabel": "Токен доступа",
+  "cloud.pinLabel": "PIN-код",
+  "cloud.pinHint": "Тот же PIN, что и раньше в веб-версии",
+  "cloud.sync": "Синхронизировать",
+  "cloud.offline": "Нет связи с облаком — показаны сохранённые данные",
+  "cloud.network": "Нет связи с облаком. Проверьте интернет.",
+  "cloud.badToken": "Токен не подошёл. Проверьте адрес и токен.",
+  "cloud.server": "База ответила ошибкой. Попробуйте ещё раз.",
+  "cloud.pinNotSet": "PIN ещё не задан в облаке",
+  "cloud.wrongPin": "Неверный PIN",
+  "cloud.setupText":
+    "Облако пока без PIN. Придумайте код — он же будет входом на других устройствах.",
+  "cloud.error": "Не удалось подключиться к облаку",
+  "cloud.advanced": "Параметры базы",
+  "cloud.apiKeyLabel": "Ключ проекта (apiKey)",
+  "cloud.emailLabel": "Аккаунт базы",
+  "cloud.sessionExpired": "Вход устарел — введите PIN-код заново",
+  "cloud.tooManyAttempts": "Слишком много попыток. Подождите пару минут.",
+  "cloud.synced": "Обновлено из облака",
+  "cloud.connectedOk": "Облако подключено",
+  "cloud.disconnectedOk": "Облако отключено, записи остались в облаке",
   "csv.type": "Тип",
 } as const;
 
@@ -434,6 +474,7 @@ const uk: Record<MessageKey, string> = {
   "lock.submit": "Увійти",
   "lock.hintBefore": "PIN-код задає власник застосунку у змінній ",
   "lock.hintAfter": " на Vercel. Сесія подовжується під час кожного входу — повторно вводити PIN не потрібно.",
+  "lock.hintCloudAfter": " — він же вхід на інших пристроях. Сесія тримається сама, повторно вводити PIN не потрібно.",
   "lock.fallback": "Не вдалося увійти",
 
   "header.cloud": "Хмара",
@@ -455,6 +496,9 @@ const uk: Record<MessageKey, string> = {
   "stats.monthUsage": "Витрата за місяць",
   "stats.monthPaid": "Сплачено за місяць",
   "stats.noData": "немає даних",
+  "stats.payToggle": "Оплата",
+  "stats.payTogglePaid": "Сплачено",
+  "stats.payToggleBulk": "усі {count} одразу",
 
   "banner.localTitle": "Дані зберігаються лише в цьому браузері",
   "banner.localText":
@@ -670,10 +714,15 @@ const uk: Record<MessageKey, string> = {
   "confirm.deleteAction": "Видалити",
   "confirm.unlockAction": "Зняти оплату",
   "confirm.importAction": "Імпортувати",
+  "confirm.payAllTitle": "Позначити все сплаченим?",
+  "confirm.payAllText":
+    "{count} розрахунків на суму {sum} стануть сплаченими. Дата оплати — сьогодні.",
+  "confirm.payAllAction": "Сплатити все",
 
   "toast.paid": "Оплату за {month} позначено — дату збережено",
   "toast.paidDateUpdated": "Дату оплати за {month} оновлено",
   "toast.paidError": "Не вдалося позначити оплату",
+  "toast.paidBulk": "Позначено сплаченими: {count}",
   "toast.deleted": "Розрахунок за {month} видалено",
   "toast.unlocked":
     "Оплату за {month} скасовано — розрахунок розблоковано",
@@ -767,6 +816,37 @@ const uk: Record<MessageKey, string> = {
   "settings.gasRateLabel": "Газ, ₴/м³",
   "settings.gasDeliveryLabel": "Доставка газу, ₴/міс",
   "footer.summaryGas": "Особистий розрахунок газу · {gas} ₴ за м³",
+
+  "cloud.title": "Хмара",
+  "cloud.subtitle": "Спільна база для всіх пристроїв",
+  "cloud.connected": "Підключено",
+  "cloud.notConnected": "Не підключено",
+  "cloud.text":
+    "Записи зберігаються у хмарі: будь-який пристрій із цим PIN бачить ту саму історію.",
+  "cloud.connect": "Підключити",
+  "cloud.disconnect": "Відключити",
+  "cloud.urlLabel": "Адреса бази",
+  "cloud.tokenLabel": "Токен доступу",
+  "cloud.pinLabel": "PIN-код",
+  "cloud.pinHint": "Той самий PIN, що й раніше у веб-версії",
+  "cloud.sync": "Синхронізувати",
+  "cloud.offline": "Немає зв'язку з хмарою — показано збережені дані",
+  "cloud.network": "Немає зв'язку з хмарою. Перевірте інтернет.",
+  "cloud.badToken": "Токен не підійшов. Перевірте адресу й токен.",
+  "cloud.server": "База відповіла помилкою. Спробуйте ще раз.",
+  "cloud.pinNotSet": "PIN ще не задано у хмарі",
+  "cloud.wrongPin": "Невірний PIN",
+  "cloud.setupText":
+    "Хмара поки без PIN. Придумайте код — він же буде входом на інших пристроях.",
+  "cloud.error": "Не вдалося підключитися до хмари",
+  "cloud.advanced": "Параметри бази",
+  "cloud.apiKeyLabel": "Ключ проєкту (apiKey)",
+  "cloud.emailLabel": "Акаунт бази",
+  "cloud.sessionExpired": "Вхід застарів — введіть PIN-код заново",
+  "cloud.tooManyAttempts": "Забагато спроб. Зачекайте кілька хвилин.",
+  "cloud.synced": "Оновлено з хмари",
+  "cloud.connectedOk": "Хмару підключено",
+  "cloud.disconnectedOk": "Хмару відключено, записи залишились у хмарі",
   "csv.type": "Тип",
 };
 
@@ -815,6 +895,7 @@ const en: Record<MessageKey, string> = {
   "lock.submit": "Sign in",
   "lock.hintBefore": "The PIN is set by the app owner in the ",
   "lock.hintAfter": " variable on Vercel. The session renews on every visit, so you do not need to re-enter the PIN.",
+  "lock.hintCloudAfter": " value — the same PIN signs in on other devices. The session keeps itself alive; you will not have to re-enter it.",
   "lock.fallback": "Could not sign in",
 
   "header.cloud": "Cloud",
@@ -836,6 +917,9 @@ const en: Record<MessageKey, string> = {
   "stats.monthUsage": "Monthly usage",
   "stats.monthPaid": "Paid for month",
   "stats.noData": "no data",
+  "stats.payToggle": "Payment",
+  "stats.payTogglePaid": "Paid",
+  "stats.payToggleBulk": "all {count} at once",
 
   "banner.localTitle": "Data is stored only in this browser",
   "banner.localText":
@@ -1051,10 +1135,15 @@ const en: Record<MessageKey, string> = {
   "confirm.deleteAction": "Delete",
   "confirm.unlockAction": "Remove payment",
   "confirm.importAction": "Import",
+  "confirm.payAllTitle": "Mark everything as paid?",
+  "confirm.payAllText":
+    "{count} records totalling {sum} will be marked as paid. The payment date will be today.",
+  "confirm.payAllAction": "Pay all",
 
   "toast.paid": "Payment for {month} marked — date saved",
   "toast.paidDateUpdated": "Payment date for {month} updated",
   "toast.paidError": "Could not mark the payment",
+  "toast.paidBulk": "Marked as paid: {count}",
   "toast.deleted": "Record for {month} deleted",
   "toast.unlocked":
     "Payment for {month} cancelled — record unlocked",
@@ -1147,6 +1236,37 @@ const en: Record<MessageKey, string> = {
   "settings.gasRateLabel": "Gas, ₴/m³",
   "settings.gasDeliveryLabel": "Gas delivery, ₴/mo",
   "footer.summaryGas": "Personal gas log · {gas} ₴ per m³",
+
+  "cloud.title": "Cloud",
+  "cloud.subtitle": "One database for every device",
+  "cloud.connected": "Connected",
+  "cloud.notConnected": "Not connected",
+  "cloud.text":
+    "Records live in the cloud: every device with this PIN sees the same history.",
+  "cloud.connect": "Connect",
+  "cloud.disconnect": "Disconnect",
+  "cloud.urlLabel": "Database address",
+  "cloud.tokenLabel": "Access token",
+  "cloud.pinLabel": "PIN code",
+  "cloud.pinHint": "The same PIN you used in the web version",
+  "cloud.sync": "Sync now",
+  "cloud.offline": "No cloud connection — showing saved data",
+  "cloud.network": "Cannot reach the cloud. Check your internet connection.",
+  "cloud.badToken": "The token was rejected. Check the address and token.",
+  "cloud.server": "The database returned an error. Try again.",
+  "cloud.pinNotSet": "The cloud has no PIN yet",
+  "cloud.wrongPin": "Wrong PIN",
+  "cloud.setupText":
+    "The cloud has no PIN yet. Pick a code — it will be the sign-in on your other devices.",
+  "cloud.error": "Could not connect to the cloud",
+  "cloud.advanced": "Database settings",
+  "cloud.apiKeyLabel": "Project key (apiKey)",
+  "cloud.emailLabel": "Database account",
+  "cloud.sessionExpired": "Sign-in expired — enter the PIN again",
+  "cloud.tooManyAttempts": "Too many attempts. Wait a few minutes.",
+  "cloud.synced": "Updated from the cloud",
+  "cloud.connectedOk": "Cloud connected",
+  "cloud.disconnectedOk": "Cloud disconnected, the records stay in the cloud",
   "csv.type": "Type",
 };
 
@@ -1195,6 +1315,7 @@ const pl: Record<MessageKey, string> = {
   "lock.submit": "Zaloguj się",
   "lock.hintBefore": "Kod PIN ustawia właściciel aplikacji w zmiennej ",
   "lock.hintAfter": " na Vercel. Sesja jest przedłużana przy każdym wejściu — nie trzeba ponownie wpisywać PIN-u.",
+  "lock.hintCloudAfter": " — ten sam PIN loguje na innych urządzeniach. Sesja trzyma się sama, nie trzeba wpisywać PIN-u ponownie.",
   "lock.fallback": "Nie udało się zalogować",
 
   "header.cloud": "Chmura",
@@ -1216,6 +1337,9 @@ const pl: Record<MessageKey, string> = {
   "stats.monthUsage": "Zużycie w miesiącu",
   "stats.monthPaid": "Opłacono w miesiącu",
   "stats.noData": "brak danych",
+  "stats.payToggle": "Opłata",
+  "stats.payTogglePaid": "Opłacone",
+  "stats.payToggleBulk": "wszystkie {count} naraz",
 
   "banner.localTitle": "Dane są przechowywane tylko w tej przeglądarce",
   "banner.localText":
@@ -1431,10 +1555,15 @@ const pl: Record<MessageKey, string> = {
   "confirm.deleteAction": "Usuń",
   "confirm.unlockAction": "Usuń płatność",
   "confirm.importAction": "Importuj",
+  "confirm.payAllTitle": "Oznaczyć wszystko jako opłacone?",
+  "confirm.payAllText":
+    "{count} rozliczeń na kwotę {sum} zostanie oznaczonych jako opłacone. Data płatności — dziś.",
+  "confirm.payAllAction": "Opłać wszystko",
 
   "toast.paid": "Płatność za {month} oznaczona — data zapisana",
   "toast.paidDateUpdated": "Data płatności za {month} zaktualizowana",
   "toast.paidError": "Nie udało się oznaczyć płatności",
+  "toast.paidBulk": "Oznaczono jako opłacone: {count}",
   "toast.deleted": "Rozliczenie za {month} usunięte",
   "toast.unlocked":
     "Płatność za {month} anulowana — rozliczenie odblokowane",
@@ -1528,6 +1657,37 @@ const pl: Record<MessageKey, string> = {
   "settings.gasRateLabel": "Gaz, ₴/m³",
   "settings.gasDeliveryLabel": "Dostawa gazu, ₴/mies.",
   "footer.summaryGas": "Osobiste rozliczenie gazu · {gas} ₴ za m³",
+
+  "cloud.title": "Chmura",
+  "cloud.subtitle": "Wspólna baza dla wszystkich urządzeń",
+  "cloud.connected": "Połączono",
+  "cloud.notConnected": "Nie połączono",
+  "cloud.text":
+    "Zapisy są w chmurze: każde urządzenie z tym PIN-em widzi tę samą historię.",
+  "cloud.connect": "Połącz",
+  "cloud.disconnect": "Rozłącz",
+  "cloud.urlLabel": "Adres bazy",
+  "cloud.tokenLabel": "Token dostępu",
+  "cloud.pinLabel": "Kod PIN",
+  "cloud.pinHint": "Ten sam PIN, którego używałeś w wersji webowej",
+  "cloud.sync": "Synchronizuj",
+  "cloud.offline": "Brak połączenia z chmurą — pokazano zapisane dane",
+  "cloud.network": "Brak połączenia z chmurą. Sprawdź internet.",
+  "cloud.badToken": "Token został odrzucony. Sprawdź adres i token.",
+  "cloud.server": "Baza zwróciła błąd. Spróbuj ponownie.",
+  "cloud.pinNotSet": "W chmurze nie ma jeszcze PIN-u",
+  "cloud.wrongPin": "Nieprawidłowy PIN",
+  "cloud.setupText":
+    "Chmura nie ma jeszcze PIN-u. Wymyśl kod — będzie to logowanie na innych urządzeniach.",
+  "cloud.error": "Nie udało się połączyć z chmurą",
+  "cloud.advanced": "Ustawienia bazy",
+  "cloud.apiKeyLabel": "Klucz projektu (apiKey)",
+  "cloud.emailLabel": "Konto bazy",
+  "cloud.sessionExpired": "Logowanie wygasło — wpisz PIN ponownie",
+  "cloud.tooManyAttempts": "Zbyt wiele prób. Odczekaj kilka minut.",
+  "cloud.synced": "Zaktualizowano z chmury",
+  "cloud.connectedOk": "Chmura połączona",
+  "cloud.disconnectedOk": "Chmura rozłączona, zapisy zostały w chmurze",
   "csv.type": "Typ",
 };
 
@@ -1574,6 +1734,7 @@ const zh: Record<MessageKey, string> = {
   "lock.submit": "登录",
   "lock.hintBefore": "PIN 码由应用所有者在 Vercel 的 ",
   "lock.hintAfter": " 变量中设置。每次访问都会自动续期，无需重复输入 PIN。",
+  "lock.hintCloudAfter": " 中设置——它也是在其他设备上登录的凭证。会话会自动续期，无需重复输入 PIN。",
   "lock.fallback": "登录失败",
 
   "header.cloud": "云端",
@@ -1595,6 +1756,9 @@ const zh: Record<MessageKey, string> = {
   "stats.monthUsage": "本月用电量",
   "stats.monthPaid": "本月已支付",
   "stats.noData": "暂无数据",
+  "stats.payToggle": "支付",
+  "stats.payTogglePaid": "已支付",
+  "stats.payToggleBulk": "共 {count} 张",
 
   "banner.localTitle": "数据仅保存在此浏览器中",
   "banner.localText":
@@ -1790,10 +1954,15 @@ const zh: Record<MessageKey, string> = {
   "confirm.deleteAction": "删除",
   "confirm.unlockAction": "取消支付",
   "confirm.importAction": "导入",
+  "confirm.payAllTitle": "全部标记为已支付？",
+  "confirm.payAllText":
+    "{count} 条记录，合计 {sum}，将标记为已支付。付款日期为今天。",
+  "confirm.payAllAction": "全部支付",
 
   "toast.paid": "{month} 的支付已标记——日期已保存",
   "toast.paidDateUpdated": "{month} 的付款日期已更新",
   "toast.paidError": "无法标记支付",
+  "toast.paidBulk": "已标记为已支付：{count}",
   "toast.deleted": "{month} 的记录已删除",
   "toast.unlocked": "{month} 的支付已取消——记录已解锁",
   "toast.importDone":
@@ -1880,6 +2049,35 @@ const zh: Record<MessageKey, string> = {
   "settings.gasRateLabel": "燃气，₴/立方米",
   "settings.gasDeliveryLabel": "燃气输送，₴/月",
   "footer.summaryGas": "个人燃气记录 · {gas} ₴/立方米",
+
+  "cloud.title": "云端",
+  "cloud.subtitle": "所有设备共用一个数据库",
+  "cloud.connected": "已连接",
+  "cloud.notConnected": "未连接",
+  "cloud.text": "记录保存在云端：任何使用此 PIN 的设备都能看到同一份历史。",
+  "cloud.connect": "连接",
+  "cloud.disconnect": "断开",
+  "cloud.urlLabel": "数据库地址",
+  "cloud.tokenLabel": "访问令牌",
+  "cloud.pinLabel": "PIN 码",
+  "cloud.pinHint": "与之前网页版相同的 PIN",
+  "cloud.sync": "立即同步",
+  "cloud.offline": "无法连接云端——显示的是已保存的数据",
+  "cloud.network": "无法连接云端。请检查网络。",
+  "cloud.badToken": "令牌无效。请检查地址和令牌。",
+  "cloud.server": "数据库返回错误。请重试。",
+  "cloud.pinNotSet": "云端还没有设置 PIN",
+  "cloud.wrongPin": "PIN 不正确",
+  "cloud.setupText": "云端还没有 PIN。设置一个密码，其他设备也用它登录。",
+  "cloud.error": "无法连接到云端",
+  "cloud.advanced": "数据库参数",
+  "cloud.apiKeyLabel": "项目密钥（apiKey）",
+  "cloud.emailLabel": "数据库账号",
+  "cloud.sessionExpired": "登录已过期——请重新输入 PIN",
+  "cloud.tooManyAttempts": "尝试次数过多。请等待几分钟。",
+  "cloud.synced": "已从云端更新",
+  "cloud.connectedOk": "云端已连接",
+  "cloud.disconnectedOk": "已断开云端，记录仍保存在云端",
   "csv.type": "类型",
 };
 
