@@ -1,6 +1,15 @@
 "use client";
 
-import { useMemo, useState, type FormEvent, type ReactNode } from "react";
+import {
+  Children,
+  cloneElement,
+  isValidElement,
+  useMemo,
+  useState,
+  type FormEvent,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import {
   DEFAULT_DAY_RATE,
   DEFAULT_GAS_RATE,
@@ -76,15 +85,46 @@ interface FieldProps {
   children: ReactNode;
 }
 
+/** Пробрасывает aria-атрибуты до самого input/select/textarea внутри обёрток. */
+function withFieldAria(node: ReactNode, attrs: Record<string, unknown>): ReactNode {
+  return Children.map(node, (child) => {
+    if (!isValidElement(child)) return child;
+    const element = child as ReactElement<{ children?: ReactNode }>;
+    if (
+      typeof element.type === "string" &&
+      ["input", "select", "textarea"].includes(element.type)
+    ) {
+      return cloneElement(element as ReactElement<Record<string, unknown>>, attrs);
+    }
+    if (element.props.children === undefined) return child;
+    return cloneElement(element, undefined, withFieldAria(element.props.children, attrs));
+  });
+}
+
 function Field({ label, htmlFor, hint, error, labelIcon, children }: FieldProps) {
+  const errorId = `${htmlFor}-error`;
+  const hintId = `${htmlFor}-hint`;
+  const describedBy = error ? errorId : hint ? hintId : undefined;
+  const aria = {
+    "aria-invalid": error ? true : undefined,
+    "aria-describedby": describedBy,
+  };
   return (
     <div className={`field ${error ? "has-error" : ""}`}>
       <label htmlFor={htmlFor}>
         {labelIcon}
         {label}
       </label>
-      {children}
-      {error ? <p className="field-error">{error}</p> : hint ? <p className="field-hint">{hint}</p> : null}
+      {withFieldAria(children, aria)}
+      {error ? (
+        <p className="field-error" id={errorId} role="alert">
+          {error}
+        </p>
+      ) : hint ? (
+        <p className="field-hint" id={hintId}>
+          {hint}
+        </p>
+      ) : null}
     </div>
   );
 }

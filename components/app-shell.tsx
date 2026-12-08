@@ -595,22 +595,23 @@ export function AppShell({ meter }: { meter: MeterType }) {
           </a>
 
           <div className="topbar-actions">
-            <button
-              type="button"
-              className={`storage-badge ${store.mode === "cloud" ? "is-cloud" : "is-local"} ${
-                store.mode === "cloud" ? "is-button" : ""
-              }`}
-              onClick={store.mode === "cloud" ? () => void syncNow() : undefined}
-              aria-label={store.mode === "cloud" ? t("cloud.sync") : undefined}
-              disabled={store.mode !== "cloud" || store.busy}
-            >
-              {store.mode === "cloud" ? (
+            {store.mode === "cloud" ? (
+              <button
+                type="button"
+                className="storage-badge is-cloud is-button"
+                onClick={() => void syncNow()}
+                aria-label={t("cloud.sync")}
+                disabled={store.busy}
+              >
                 <CloudIcon width={15} height={15} />
-              ) : (
+                {t("header.cloud")}
+              </button>
+            ) : (
+              <span className="storage-badge is-local">
                 <DeviceIcon width={15} height={15} />
-              )}
-              {store.mode === "cloud" ? t("header.cloud") : t("header.local")}
-            </button>
+                {t("header.local")}
+              </span>
+            )}
             <button
               type="button"
               className="icon-btn"

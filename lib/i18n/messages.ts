@@ -243,6 +243,7 @@ const ru = {
   "settings.nightRateLabel": "Ночь, ₴/кВт·ч",
   "settings.rateError": "Укажите положительные значения тарифов",
   "settings.saveRates": "Сохранить тарифы",
+  "settings.ratesSaved": "Тарифы сохранены",
   "settings.storageTitle": "Хранение данных",
   "settings.storageCloudText":
     "Расчёты синхронизируются между телефоном и компьютером.",
@@ -666,6 +667,7 @@ const uk: Record<MessageKey, string> = {
   "settings.nightRateLabel": "Ніч, ₴/кВт·ч",
   "settings.rateError": "Укажіть додатні значення тарифів",
   "settings.saveRates": "Зберегти тарифи",
+  "settings.ratesSaved": "Тарифи збережено",
   "settings.storageTitle": "Зберігання даних",
   "settings.storageCloudText":
     "Розрахунки синхронізуються між телефоном і комп'ютером.",
@@ -1087,6 +1089,7 @@ const en: Record<MessageKey, string> = {
   "settings.nightRateLabel": "Night, ₴/kWh",
   "settings.rateError": "Enter positive tariff values",
   "settings.saveRates": "Save tariffs",
+  "settings.ratesSaved": "Tariffs saved",
   "settings.storageTitle": "Data storage",
   "settings.storageCloudText":
     "Records are synced between your phone and computer.",
@@ -1507,6 +1510,7 @@ const pl: Record<MessageKey, string> = {
   "settings.nightRateLabel": "Noc, ₴/kWh",
   "settings.rateError": "Podaj dodatnie wartości taryf",
   "settings.saveRates": "Zapisz taryfy",
+  "settings.ratesSaved": "Taryfy zapisane",
   "settings.storageTitle": "Przechowywanie danych",
   "settings.storageCloudText":
     "Rozliczenia są synchronizowane między telefonem i komputerem.",
@@ -1913,6 +1917,7 @@ const zh: Record<MessageKey, string> = {
   "settings.nightRateLabel": "夜间，₴/千瓦时",
   "settings.rateError": "请输入大于零的费率",
   "settings.saveRates": "保存费率",
+  "settings.ratesSaved": "费率已保存",
   "settings.storageTitle": "数据存储",
   "settings.storageCloudText": "记录会在手机和电脑之间同步。",
   "settings.storageLocalText": "记录仅保存在此浏览器中。",

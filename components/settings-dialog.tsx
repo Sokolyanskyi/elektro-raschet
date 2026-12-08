@@ -173,7 +173,11 @@ function CloudConnectForm({
         </div>
       ) : null}
 
-      {error ? <p className="field-error">{error}</p> : null}
+      {error ? (
+        <p className="field-error" role="alert">
+          {error}
+        </p>
+      ) : null}
 
       <div className="storage-actions">
         <button
@@ -228,6 +232,7 @@ export function SettingsDialog({
     toInputValue(settings.gasDeliveryFee, locale),
   );
   const [rateError, setRateError] = useState<string | null>(null);
+  const [rateSaved, setRateSaved] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -238,6 +243,12 @@ export function SettingsDialog({
     setGasDeliveryFee(toInputValue(settings.gasDeliveryFee, locale));
     setRateError(null);
   }, [open, settings, locale]);
+
+  // Подтверждение сохранения живёт до следующего открытия диалога:
+  // обновление settings не должно гасить его сразу после сохранения.
+  useEffect(() => {
+    if (open) setRateSaved(false);
+  }, [open]);
 
   const saveRates = () => {
     const day = parseNumber(dayRate);
@@ -264,7 +275,7 @@ export function SettingsDialog({
       gasDeliveryFee: delivery,
     });
     setRateError(null);
-    onClose();
+    setRateSaved(true);
   };
 
   return (
@@ -385,7 +396,10 @@ export function SettingsDialog({
                 type="text"
                 inputMode="decimal"
                 value={dayRate}
-                onChange={(event) => setDayRate(event.target.value)}
+                onChange={(event) => {
+                  setDayRate(event.target.value);
+                  setRateSaved(false);
+                }}
               />
               <span className="unit">₴</span>
             </div>
@@ -399,7 +413,10 @@ export function SettingsDialog({
                 type="text"
                 inputMode="decimal"
                 value={nightRate}
-                onChange={(event) => setNightRate(event.target.value)}
+                onChange={(event) => {
+                  setNightRate(event.target.value);
+                  setRateSaved(false);
+                }}
               />
               <span className="unit">₴</span>
             </div>
@@ -413,7 +430,10 @@ export function SettingsDialog({
                 type="text"
                 inputMode="decimal"
                 value={gasRate}
-                onChange={(event) => setGasRate(event.target.value)}
+                onChange={(event) => {
+                  setGasRate(event.target.value);
+                  setRateSaved(false);
+                }}
               />
               <span className="unit">₴</span>
             </div>
@@ -427,13 +447,25 @@ export function SettingsDialog({
                 type="text"
                 inputMode="decimal"
                 value={gasDeliveryFee}
-                onChange={(event) => setGasDeliveryFee(event.target.value)}
+                onChange={(event) => {
+                  setGasDeliveryFee(event.target.value);
+                  setRateSaved(false);
+                }}
               />
               <span className="unit">₴</span>
             </div>
           </div>
         </div>
-        {rateError ? <p className="field-error">{rateError}</p> : null}
+        {rateError ? (
+          <p className="field-error" role="alert">
+            {rateError}
+          </p>
+        ) : null}
+        {rateSaved ? (
+          <p className="field-success" role="status">
+            {t("settings.ratesSaved")}
+          </p>
+        ) : null}
         <div className="settings-actions">
           <button type="button" className="btn btn-primary btn-sm" onClick={saveRates}>
             {t("settings.saveRates")}
