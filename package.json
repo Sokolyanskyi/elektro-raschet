@@ -1,6 +1,6 @@
 {
   "name": "elektro-raschet",
-  "version": "1.0.0",
+  "version": "1.2.2",
   "private": true,
   "description": "Онлайн-расчёт оплаты за электроэнергию по дневному и ночному тарифам",
   "scripts": {
