@@ -4,6 +4,8 @@ import type { MeterType } from "./types";
 export const DEFAULT_DAY_RATE = 4.6;
 export const DEFAULT_NIGHT_RATE = 2.3;
 export const DEFAULT_GAS_RATE = 7.96;
+/** Комиссия банка при оплате газа: 1% от суммы к оплате. */
+export const GAS_BANK_FEE_RATE = 0.01;
 
 export const MAX_READING = 9_999_999;
 export const MAX_RATE = 1_000;
@@ -29,6 +31,9 @@ export interface UsageResult {
   nightCost: number;
   total: number;
   gasUsage: number;
+  /** Комиссия банка за оплату газа. */
+  gasFee: number;
+  /** Газ к оплате: расход + доставка + комиссия банка. */
   gasCost: number;
   gasTotal: number;
 }
@@ -47,7 +52,9 @@ export function calculateUsage(input: UsageInput): UsageResult {
   const dayCost = round2(dayUsage * input.dayRate);
   const nightCost = round2(nightUsage * input.nightRate);
   const gasUsage = round2((input.gasCurr ?? 0) - (input.gasPrev ?? 0));
-  const gasCost = round2(gasUsage * (input.gasRate ?? 0) + (input.gasDeliveryFee ?? 0));
+  const gasBase = round2(gasUsage * (input.gasRate ?? 0) + (input.gasDeliveryFee ?? 0));
+  const gasFee = round2(gasBase * GAS_BANK_FEE_RATE);
+  const gasCost = round2(gasBase + gasFee);
 
   const total = round2(dayCost + nightCost + gasCost);
 
@@ -59,6 +66,7 @@ export function calculateUsage(input: UsageInput): UsageResult {
     nightCost,
     total,
     gasUsage,
+    gasFee,
     gasCost,
     gasTotal: gasCost,
   };

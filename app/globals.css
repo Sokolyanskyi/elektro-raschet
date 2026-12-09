@@ -4175,3 +4175,116 @@ main {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ------------------------------ meter swipe ------------------------------ */
+
+/* clip, а не hidden: не создаёт скролл-контейнер, поэтому sticky-навигация
+   и вертикальная прокрутка страницы работают как раньше.
+   pan-y: вертикаль остаётся браузеру, горизонталь забирает свайп;
+   pinch-zoom оставляем, иначе страницу нельзя увеличить. */
+.meter-swipe {
+  overflow-x: clip;
+  touch-action: pan-y pinch-zoom;
+}
+
+/* Для fallback-анимации без View Transitions: только transform уходит
+   на GPU-слой. Анимация opacity на всей длинной странице и box-shadow
+   в keyframes давали просадки кадров. */
+.meter-swipe-page.is-dragging {
+  will-change: transform;
+}
+
+.meter-swipe-page.is-slide-from-right {
+  animation: slide-in-right 0.42s cubic-bezier(0.32, 0.72, 0, 1) backwards;
+}
+
+.meter-swipe-page.is-slide-from-left {
+  animation: slide-in-left 0.42s cubic-bezier(0.32, 0.72, 0, 1) backwards;
+}
+
+@keyframes slide-in-right {
+  from {
+    transform: translate3d(100%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes slide-in-left {
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Настоящий слайд: старый снимок уезжает, новый въезжает вплотную за ним.
+   Направление задаёт data-meter-slide на <html>. Только transform — оба
+   снимка остаются на GPU; opacity/box-shadow давали просадки кадров.
+   --meter-vt-dx — сдвиг страницы пальцем в момент отпускания: слайд
+   продолжает движение с того места, где палец остановился. */
+@keyframes meter-vt-old-left {
+  from {
+    transform: translate3d(var(--meter-vt-dx, 0px), 0, 0);
+  }
+  to {
+    transform: translate3d(-100%, 0, 0);
+  }
+}
+
+@keyframes meter-vt-new-left {
+  from {
+    transform: translate3d(calc(100% + var(--meter-vt-dx, 0px)), 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes meter-vt-old-right {
+  from {
+    transform: translate3d(var(--meter-vt-dx, 0px), 0, 0);
+  }
+  to {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+@keyframes meter-vt-new-right {
+  from {
+    transform: translate3d(calc(-100% + var(--meter-vt-dx, 0px)), 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+html[data-meter-slide]::view-transition-group(root) {
+  animation-duration: 0.42s;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+html[data-meter-slide="left"]::view-transition-old(root) {
+  animation: meter-vt-old-left 0.42s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+html[data-meter-slide="left"]::view-transition-new(root) {
+  animation: meter-vt-new-left 0.42s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+html[data-meter-slide="right"]::view-transition-old(root) {
+  animation: meter-vt-old-right 0.42s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+html[data-meter-slide="right"]::view-transition-new(root) {
+  animation: meter-vt-new-right 0.42s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .meter-swipe-page.is-slide-from-left,
+  .meter-swipe-page.is-slide-from-right {
+    animation: none;
+  }
+}

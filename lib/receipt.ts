@@ -36,6 +36,7 @@ export interface ReceiptLabels {
   kwh: string;
   m3: string;
   deliveryFee: string;
+  bankFee: string;
 }
 
 type Translate = (key: MessageKey, vars?: MessageVars) => string;
@@ -91,6 +92,7 @@ export function receiptLabels(translate: Translate, record: MeterRecord): Receip
     kwh: translate("common.kwh"),
     m3: translate("common.m3"),
     deliveryFee: translate("receipt.deliveryFee"),
+    bankFee: translate("common.bankFee"),
   };
 }
 
@@ -156,6 +158,16 @@ export function buildReceiptHtml(
       <td>—</td>
       <td>—</td>
       <td class="num">${escapeHtml(formatMoney(record.gasDeliveryFee, locale))}</td>
+    </tr>`
+      : ""}
+    ${usage.gasFee > 0
+      ? `<tr>
+      <th scope="row">${escapeHtml(labels.bankFee)}</th>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+      <td class="num">${escapeHtml(formatMoney(usage.gasFee, locale))}</td>
     </tr>`
       : ""}`
     : `${row(labels.day, record.dayPrev, record.dayCurr, usage.dayUsage, record.dayRate, usage.dayCost)}

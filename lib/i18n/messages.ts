@@ -26,6 +26,7 @@ const ru = {
   "common.gas": "Газ",
   "common.yes": "Да",
   "common.no": "Нет",
+  "common.bankFee": "Комиссия банка 1%",
 
   "boot.loading": "Загружаем расчёты…",
   "error.loadTitle": "Не удалось загрузить данные",
@@ -450,6 +451,7 @@ const uk: Record<MessageKey, string> = {
   "common.gas": "Газ",
   "common.yes": "Так",
   "common.no": "Ні",
+  "common.bankFee": "Комісія банку 1%",
 
   "boot.loading": "Завантажуємо розрахунки…",
   "error.loadTitle": "Не вдалося завантажити дані",
@@ -872,6 +874,7 @@ const en: Record<MessageKey, string> = {
   "common.gas": "Gas",
   "common.yes": "Yes",
   "common.no": "No",
+  "common.bankFee": "Bank fee 1%",
 
   "boot.loading": "Loading your records…",
   "error.loadTitle": "Could not load data",
@@ -1293,6 +1296,7 @@ const pl: Record<MessageKey, string> = {
   "common.gas": "Gaz",
   "common.yes": "Tak",
   "common.no": "Nie",
+  "common.bankFee": "Prowizja banku 1%",
 
   "boot.loading": "Ładowanie rozliczeń…",
   "error.loadTitle": "Nie udało się wczytać danych",
@@ -1715,6 +1719,7 @@ const zh: Record<MessageKey, string> = {
   "common.gas": "燃气",
   "common.yes": "是",
   "common.no": "否",
+  "common.bankFee": "银行手续费 1%",
 
   "boot.loading": "正在加载记录…",
   "error.loadTitle": "无法加载数据",

@@ -16,6 +16,7 @@ import {
   DEFAULT_NIGHT_RATE,
   calculateUsage,
   parseNumber,
+  round2,
   validateDraft,
 } from "@/lib/calc";
 import {
@@ -794,7 +795,7 @@ export function RecordForm({
                     </span>
                     <b>
                       {formatMoney(
-                        Math.round((usage.total - (numbers.gasDeliveryFee ?? 0)) * 100) / 100,
+                        round2(usage.gasUsage * (numbers.gasRate ?? defaultRates.gasRate)),
                         locale,
                       )}
                     </b>
@@ -806,6 +807,12 @@ export function RecordForm({
                         {t("receipt.deliveryFee")}
                       </span>
                       <b>{formatMoney(numbers.gasDeliveryFee ?? 0, locale)}</b>
+                    </div>
+                  ) : null}
+                  {usage.gasFee > 0 ? (
+                    <div className="result-row">
+                      <span className="result-row-label">{t("common.bankFee")}</span>
+                      <b>{formatMoney(usage.gasFee, locale)}</b>
                     </div>
                   ) : null}
                 </>

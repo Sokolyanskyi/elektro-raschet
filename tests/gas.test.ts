@@ -143,7 +143,7 @@ describe("validateDraft (gas)", () => {
 });
 
 describe("calculateUsage (gas)", () => {
-  it("считает газ с платой за доставку", () => {
+  it("считает газ с платой за доставку и комиссией 1%", () => {
     const usage = calculateUsage({
       dayPrev: 0,
       dayCurr: 0,
@@ -157,8 +157,9 @@ describe("calculateUsage (gas)", () => {
       gasDeliveryFee: 20,
     });
     expect(usage.gasUsage).toBe(30);
-    expect(usage.gasCost).toBeCloseTo(30 * 7.96 + 20, 2);
-    expect(usage.total).toBeCloseTo(258.8, 2);
+    expect(usage.gasFee).toBe(2.59); // 1% от 258.80
+    expect(usage.gasCost).toBeCloseTo(258.8 + 2.59, 2);
+    expect(usage.total).toBeCloseTo(261.39, 2);
     expect(usage.totalUsage).toBe(30);
   });
 });
@@ -231,14 +232,16 @@ describe("receipt (gas)", () => {
     expect(receiptFileName(gas)).toMatch(/^gas-2026-10-[a-z0-9]{6}\.html$/);
   });
 
-  it("в квитанции газа расход и доставка в отдельных строках, итог с доставкой", () => {
+  it("в квитанции газа расход, доставка и комиссия в отдельных строках, итог со всем", () => {
     const labels = receiptLabels((key, vars) => translate("ru", key, vars), gas);
     const html = buildReceiptHtml(gas, "ru", labels);
     expect(html).toContain("Плата за доставку газа");
+    expect(html).toContain("Комиссия банка 1%");
     expect(html).toContain("Подтверждение оплаты газа");
     expect(html).toContain("238,80"); // 30 м³ × 7.96 = 238.80 (чистый расход)
     expect(html).toContain("20,00"); // доставка отдельной строкой
-    expect(html).toContain("258,80"); // итог: расход + доставка
+    expect(html).toContain("2,59"); // комиссия банка 1% от 258.80
+    expect(html).toContain("261,39"); // итог: расход + доставка + комиссия
     expect(html).not.toContain("День");
   });
 });

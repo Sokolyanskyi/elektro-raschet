@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { I18nProvider } from "@/components/i18n-provider";
+import { MeterSwipe } from "@/components/meter-swipe";
 import { NativeShell } from "@/components/native-shell";
 import { RecordsProvider } from "@/components/records-provider";
 import { ServiceWorkerRegister } from "@/components/service-worker-register";
@@ -50,7 +51,9 @@ export default function RootLayout({
         <ServiceWorkerRegister />
         <ThemeProvider>
           <I18nProvider>
-            <RecordsProvider>{children}</RecordsProvider>
+            <RecordsProvider>
+              <MeterSwipe>{children}</MeterSwipe>
+            </RecordsProvider>
           </I18nProvider>
         </ThemeProvider>
       </body>

@@ -112,6 +112,13 @@ export function RecordCard({
                   <b>{formatMoney(record.gasDeliveryFee, locale)}</b>
                 </div>
               ) : null}
+              {usage.gasFee > 0 ? (
+                <div className="breakdown-chip">
+                  <span className="breakdown-name">{t("common.bankFee")}</span>
+                  <span className="breakdown-calc" />
+                  <b>{formatMoney(usage.gasFee, locale)}</b>
+                </div>
+              ) : null}
             </>
           ) : (
             <>
